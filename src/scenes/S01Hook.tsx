@@ -41,19 +41,18 @@ export const drawHook = (s: Stage, f: number, open = 1, glow = 0) => {
   if (open > 0.3) J.forEach(([k, x, y, sc, r], i) => { const z = 1 + grow * 0.2, X = 540 + (x + noise(T / 26, i) * 14 - 540) * z, Y = 1150 + (y - 1150) * z + Math.sin(T / 17 + i) * 10; g.save(); g.globalAlpha = clamp(open * 2 - 0.8); g.filter = lit > 0.5 ? 'brightness(.8)' : `brightness(${0.3 + lit})`; put(g, junk(k), X, Y, {sx: sc * z, sy: sc * z, r: r + noise(T / 22, i + 9) * 0.12, d: 12}); g.restore();
     submerge(g, c, Array.from({length: 14}, (_, j) => { const a = (j / 14) * Math.PI * 2; return [X + 40 * sc + Math.cos(a) * 120 * sc, Y + 62 * sc + Math.sin(a) * (52 + 9 * Math.sin(j * 2.3 + i)) * sc] as Pt; })); });
   // rooftops, far to near, with dark air between the rows
-  const veil = (a: number) => { g.save(); g.fillStyle = `rgba(9,11,10,${a})`; g.fillRect(0, 1250 + sink, W, H); g.restore(); };
   const sink = open < 1 ? (1 - ease.out(clamp(open * 1.9))) * 1000 : 0; // during the loop the city folds up from below
   for (let r = 12; r >= 0; r--) {
     const z = 0.5 + r * 0.44, near = z - s.cam.z; if (near < 0.14) continue;
     const sc = 0.46 / z, y0 = 1125 + 330 / z, gap = 205 * sc, n = Math.ceil((1500 * Math.max(1, near / z)) / gap / 2) + 1;
     s.layer(z, {blur: near < 0.3 ? 8 : 0, a: clamp((near - 0.14) / 0.08)}, (q) => {
       q.translate(0, sink * (0.7 + 0.5 / z));
+      if (r < 12) { q.fillStyle = 'rgba(9,11,10,.07)'; q.fillRect(-3000, y0 + 20 * sc, 7000, 4000); } // a little more dark air per row
       q.fillStyle = '#0B0D0D'; q.fillRect(-3000, y0 + 60 * sc + 26 / z, 7000, 4000); // streets are pitch dark
       for (let i = -n; i <= n; i++) { const id = Math.floor(hash(r * 31 + i * 7) * 8), [sp, , h] = tenement(id, 0.72, r > 3 ? 0.5 : 1, true), k = sc * (0.85 + hash(r + i * 3) * 0.35), x = 540 + (i + 0.5 + (hash(i + r * 13) - 0.5) * 0.35) * gap + (r % 2 ? 0.4 : 0) * gap;
         if (r > 0 && r < 12 && hash(r * 17 + i) < 0.1) continue; // alleys
         put(q, sp, x, y0 + h * k + (hash(r * 3 + i * 5) - 0.5) * 70 * sc, {sx: k, sy: k, r: (hash(r * 5 + i) - 0.5) * 0.05, d: Math.max(3, 9 * sc), f: T, sa: 0.75}); }
     });
-    veil(0.06);
   }
   s.glow(500, 1330 + sink, 620, '#C98A3A', 0.16);
   // one hard light from the left

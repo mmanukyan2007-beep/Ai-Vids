@@ -19,8 +19,8 @@ const RAMP = 8, LOW = Math.pow(10, -12 / 20);
 const duck = (f: number) => LINES.reduce((m, l) => { if (!manifest[l.id]) return m; const d = f < l.from ? l.from - f : f > l.to ? f - l.to : 0; return Math.min(m, LOW + (1 - LOW) * Math.min(1, d / RAMP)); }, 1);
 export const Main: React.FC = () => <AbsoluteFill style={{background: '#1E1B18'}}>
   {(Object.keys(SCENES) as SceneId[]).map((k) => { const X = MAP[k]; const [a, b] = SCENES[k]; return <Sequence key={k} from={a} durationInFrames={b - a} name={k}><X /></Sequence>; })}
-  <Audio src={staticFile('audio/music.wav')} volume={(f) => 0.62 * duck(f)} />
-  <Audio src={staticFile('audio/sfx.wav')} volume={(f) => 0.8 * (1 - 0.35 * (1 - duck(f)))} />
+  <Audio src={staticFile('audio/music.wav')} volume={(f) => 0.55 * duck(f)} />
+  <Audio src={staticFile('audio/sfx.wav')} volume={(f) => 0.7 * (1 - 0.6 * (1 - duck(f)))} />
   {LINES.filter((l) => manifest[l.id]).map((l) => <Sequence key={l.id} from={l.from} name={l.id}><Audio src={staticFile(`voice/processed/${l.id}.wav`)} /></Sequence>)}
   <Captions /><Dramatized />
 </AbsoluteFill>;

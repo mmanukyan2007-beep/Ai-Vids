@@ -46,7 +46,7 @@ const mouth = (g: G, x: number, y: number, w: number, m: Mouth, smile: number) =
   g.restore();
 };
 const face = (g: G, c: FaceCfg, p: Pose, id: number) => {
-  const tn = (p.turn ?? 0.35) * c.ex * 0.55, b = blink(p.t, id);
+  const tn = (p.turn ?? 0.35) * c.ex * 0.55, b = (p.wide ?? 0) > 0.5 ? 0 : blink(p.t, id);
   eye(g, -c.ex + tn * 0.8, c.ey, c, p, -1, b); eye(g, c.ex + tn, c.ey, c, p, 1, b); mouth(g, c.mx + tn * 1.1, c.my, c.mw, p.mouth ?? 'closed', p.smile ?? 0);
 };
 /** two pinned segments and a hand. Returns the hand position so it can hold things. */
