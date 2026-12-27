@@ -7,7 +7,7 @@ d = sys.argv[1]; only = {int(a) for a in sys.argv[2:]}
 k = Kokoro(f'{d}/kokoro-v1.0.onnx', f'{d}/voices-v1.0.bin'); S = k.get_voice_style
 mix = lambda **w: sum(S(n) * v for n, v in w.items())
 NARR = mix(am_michael=.6, am_onyx=.4)                 # low, warm, close
-GIRL = mix(af_bella=.6, af_heart=.4)
+GIRL = S('af_bella')
 WORK = mix(am_echo=.6, am_adam=.4)
 BOSS = mix(am_fenrir=.5, am_eric=.5)
 # (voice, pace, pitch, [text | silence in seconds]). pitch shifts by resampling a slower/faster take, so the pace you hear is `pace`.
@@ -16,7 +16,7 @@ L = {
  2: (NARR, 1.06, 1, ["It wasn't water.", .1, 'And the warnings were painted over.']),
  3: (NARR, 1.08, 1, ['This tank held two point three million gallons of molasses, right beside a crowded neighborhood.']),
  4: (NARR, 1.0, 1, ['It leaked from the start.']),
- 5: (GIRL, .95, 1.3, ['Free candy!']),
+ 5: (GIRL, .9, 1.25, ['Free candy!']),
  6: (WORK, .95, .95, ["Boss, she's leaking again."]),
  7: (BOSS, 1.0, .93, ['Then paint it brown.']),
  8: (NARR, .98, 1, ['So they did.', .22, "The leaks were still there.", .15, "You just couldn't see them."]),
