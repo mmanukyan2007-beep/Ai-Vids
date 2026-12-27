@@ -5,9 +5,9 @@ import {CUE, LINES, SCENES} from '../timing';
 import {C} from '../lib/palette';
 import {hash} from '../lib/math';
 
-const SIZE: Record<string, number> = {'14-narrator': 96};
+const SIZE: Record<string, number> = {'14-narrator': 96, '01-narrator': 136, '02-narrator': 128};
 /** vertical centre of the caption block. Safe zone is y 288..1440, x ..918 */
-const Y: Record<string, number> = {'01-narrator': 1270, '02-narrator': 1270, '14-narrator': 640, '15-boss': 1300, '05-girl': 1325, '04-narrator': 1310};
+const Y: Record<string, number> = {'01-narrator': 930, '02-narrator': 930, '14-narrator': 450, '15-boss': 1300, '05-girl': 1325, '04-narrator': 1310};
 const torn = (seed: number, w = 100, h = 100) => { const p: string[] = [], n = 26; const j = (i: number) => (hash(seed * 97 + i) - 0.5); for (let i = 0; i <= n; i++) p.push(`${(i / n) * w}% ${2.5 + j(i) * 5}%`); for (let i = 0; i <= 6; i++) p.push(`${w - 0.8 + j(i + 50) * 1.6}% ${(i / 6) * h}%`); for (let i = n; i >= 0; i--) p.push(`${(i / n) * w}% ${97.5 + j(i + 90) * 5}%`); for (let i = 6; i >= 0; i--) p.push(`${0.8 + j(i + 140) * 1.6}% ${(i / 6) * h}%`); return `polygon(${p.join(',')})`; };
 
 const WordEl: React.FC<{w: string; red: boolean; from: number; size: number}> = ({w, red, from, size}) => {

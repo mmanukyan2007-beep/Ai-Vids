@@ -2,7 +2,7 @@ import React from 'react';
 import {Canvas, Stage} from '../lib/stage';
 import {SCENES} from '../timing';
 import {clamp, ease, lerp, noise, seg} from '../lib/math';
-import {G, put} from '../lib/paper';
+import {G, cut, line, put, rect} from '../lib/paper';
 import {drip, goo, gooShadow, pour} from '../lib/goo';
 import {birds, cart, junk, lampPost, laundry, popUp, tank, tenement} from '../components/Scenery';
 import {Extra, Girl, Horse} from '../components/Characters';
@@ -10,7 +10,7 @@ import {dust, far, ground, sky} from '../components/Backdrops';
 
 const Z = 6, K = 1.02, BASE = 1105;
 const draw = (s: Stage) => {
-  const f = s.f - SCENES.tank[0], t = s.t - SCENES.tank[0], {g} = s, p = ease.inOut(clamp((f - 2) / 44));
+  const f = s.f - SCENES.tank[0], t = s.t - SCENES.tank[0], {g} = s, p = ease.inOut(clamp((f + 3) / 44));
   const sc0 = lerp(1 / 4.2, 1, p), inv = 1 - p; // scale of the tank plane eases in 1/x so the pull-back feels fast then lands
   const cz = Z * (1 - sc0) - 0.2 * ease.sine(clamp((f - 40) / 110));
   s.cam = {x: Z * (-150 - 60 * sc0) * inv + 40 * Math.sin(f / 50) * p, y: Z * -330 * inv - 24 * p, z: cz, r: 0.03 * inv + noise(f / 60, 3) * 0.004};
@@ -36,5 +36,7 @@ const draw = (s: Stage) => {
   if (f > 52) s.layer(1.25, {}, (q) => { const u = ease.back(clamp((f - 52) / 18)), x = 330 + (t - 52) * 1.5; q.save(); q.translate(0, 1790); q.scale(1, u); cart(q, x, 0, 1.05, t, t / 18); Horse(q, x + 430, 0, {t, s: 1.05, walk: 1}); q.restore(); });
   if (seg(f, 46, 60) > 0) s.layer(0.62, {blur: 11}, (q) => { const u = ease.out(clamp((f - 46) / 22)); laundry(q, -120, 150 - 300 * (1 - u), 1230, 40 - 300 * (1 - u), t, 5, 2.1); });
   s.lamp(420, 700, 1650, '#FFF8E6', '#C08E5C', 0.3); dust(s, 40, '#FFF0C8', 0.5); s.fill('#E6C592', 'overlay', 0.24); s.vignette(0.3);
+  // the painted sheet from the hook is pulled off the lens: this is the tank before any of that
+  const u0 = clamp((f + 1) / 11), off = u0 * (0.35 + 0.65 * u0); if (off < 1) { g.save(); g.translate(540, 0); g.rotate(-off * 0.12); g.translate(-540 - off * 160, off * 2300); put(g, cut('sheetoff', () => ({p: rect(-140, -160, 1360, 2240), color: '#6A4A33', pattern: 'ledger', pa: 0.26, ps: 1.4, torn: 14, rough: 5, detail: (q) => { for (let i = 0; i < 60; i++) line(q, [[-140, i * 38 - 150 + noise(i, 2) * 10], [540, i * 38 - 150 + noise(i, 3) * 14], [1220, i * 38 - 150 + noise(i, 4) * 10]], 3 + (i * 7) % 9, i % 2 ? 'rgba(40,24,14,.13)' : 'rgba(255,225,180,.07)'); }})), 0, 0, {d: 34}); g.restore(); }
 };
 export const S02Tank: React.FC = () => <Canvas draw={draw} offset={SCENES.tank[0]} />;

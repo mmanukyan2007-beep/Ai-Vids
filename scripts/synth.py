@@ -77,62 +77,98 @@ def creak(d): t = tt(d); f = 210 + 90 * np.sin(2 * np.pi * 1.3 * t) + 30 * t; ph
 def swish(d, lo=300, hi=2600): t = tt(d); return filt(noise(d), lo, hi) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.4 * .5
 def bend_(d): return groan(d, 104) * .7 + creak(d) * .8
 
+# ---------------- beat kit ----------------
+def bass808(m, d, glide=None, drive=2.6):
+    t = tt(d); f = np.full(len(t), hz(m)); f = f if glide is None else hz(m) + (hz(glide) - hz(m)) * np.clip((t - d * .55) / (d * .2), 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 1.4 * np.exp(-t * 55))) / SR; x = np.sin(ph) * np.exp(-t * .9); x = np.tanh(x * drive) + .16 * np.sin(ph * 2) * np.exp(-t * 3) + .1 * np.sin(ph * 3) * np.exp(-t * 4) # harmonics so a phone still plays it
+    return x * env(len(x), .003, min(.09, d * .3)) * .5
+def kick(): t = tt(.34); return np.tanh((np.sin(2 * np.pi * (48 * t + 130 * (1 - np.exp(-t * 38)) / 38)) * np.exp(-t * 11) + filt(noise(.34), 1500, 7000) * np.exp(-t * 260) * .35) * 1.8) * .62
+def snare(): t = tt(.32); x = filt(noise(.32), 900, 7500) * np.exp(-t * 17) * .75 + np.sin(2 * np.pi * 188 * t) * np.exp(-t * 28) * .6; [x.__iadd__(np.roll(filt(noise(.32), 1100, 5200) * np.exp(-t * 120) * .5, int(q * SR)) * (t >= q)) for q in (.011, .023)]; return np.tanh(x * 1.2) * .5
+def rim(): t = tt(.09); return (np.sin(2 * np.pi * 1720 * t) + .6 * np.sin(2 * np.pi * 810 * t)) * np.exp(-t * 75) * .3
+def hat(open_=0): d = .26 if open_ else .06; t = tt(d); return filt(noise(d), 6500, 15000) * np.exp(-t * (14 if open_ else 75)) * .3
+def keys(m, d, v=.6): # soft electric piano with a slow tremolo
+    t = tt(d); f = hz(m); mod = np.sin(2 * np.pi * f * t) * (1.5 * v) * np.exp(-t * 2.6) + np.sin(2 * np.pi * f * 14 * t) * .12 * np.exp(-t * 22); x = np.sin(2 * np.pi * f * t + mod) + .35 * np.sin(2 * np.pi * f * 1.003 * t)
+    return x * np.exp(-t * .75) * env(len(t), .006, .25) * (1 + .13 * np.sin(2 * np.pi * 4.6 * t)) * .2 * v
+def bell(m, d=1.6): t = tt(d); f = hz(m); return (np.sin(2 * np.pi * f * t + 1.1 * np.sin(2 * np.pi * f * 3.01 * t) * np.exp(-t * 7)) * np.exp(-t * 3.4)) * env(len(t), .002, .2) * .2
+def crackle(d): n = int(d * SR); x = np.zeros(n); i = R.integers(0, n - 40, int(d * 16)); x[i] = R.uniform(-1, 1, len(i)); return filt(x, 900, 8000) * 2.2 + filt(noise(d), 300, 3500) * .012
+
 def score():
-    m = Bus(); D = 38
-    def dr(a, b, lv, notes=(26, 38), at=.6, rl=.8): # continuous low drone, whole cycles per minute so the loop has no click
-        i, j = int(a * SR), int(b * SR); t = np.arange(i, j) / SR; x = 0
-        for n in notes:
-            f = round(hz(n) * 60) / 60
-            for k, g in ((1, 1), (2, .55), (3, .3), (4, .12)): x = x + g * np.sin(2 * np.pi * f * k * t + .8 * np.sin(2 * np.pi * (6 / 60) * t + k))
-        e = np.ones(len(t)); 
-        if a > 0: q = min(int(at * SR), len(t)); e[:q] = np.linspace(0, 1, q) ** 1.5
-        if b < 60: q = min(int(rl * SR), len(t)); e[-q:] *= np.linspace(1, 0, q) ** 1.2
-        m.add(x * e * lv * .16, a)
-    def ticks(a, b, st=.5, g=.5):
-        k = 0; t = a
-        while t < b - .02: m.add(tick(k % 2 == 0), t, g * (1 if k % 2 == 0 else .7), .25 if k % 2 else -.25); t += st; k += 1
-    fz, uf, hush = F(C['freeze']), F(C['reveal']), F(C['hush'])
-    dr(0, fz, .9, rl=.03); ticks(0, fz - .05, .5, .55); [m.add(cello(n, fz - .1, .9 if n > 40 else .3, .04), .05, .34) for n in (38, 45)]; m.add(cello(50, fz - 1.3, .9, .04), 1.2, .3)
-    dr(uf, 5.4, 1.0, (26, 33), .15); m.add(cello(38, 1.9, .12, .9), uf, .95); m.add(cello(41, 1.7, .3, .9), uf + .15, .6, .3)
-    # golden section: a sly little plucked waltz-that-isn't, D minor leaning major
-    pat = [50, 57, 62, 65, 57, 62, 64, 57, 48, 55, 60, 64, 55, 60, 62, 55, 46, 53, 58, 62, 53, 58, 65, 62, 45, 52, 57, 61, 52, 57, 64, 61]
-    t = 5.0; k = 0
-    while t < 20.9:
-        n = pat[k % 32]; quiet = 9.95 < t < 11.4 or 16.2 < t < 16.9; m.add(pluck(n, 1.3), t + R.uniform(-.006, .006), (.95 if k % 4 == 0 else .62) * (.45 if quiet else 1), -.3 + .6 * (k % 5) / 4)
-        if k % 8 == 0: m.add(pluck(n - 12, 1.9, .8), t, .85)
-        if k % 8 == 6 and k > 16: m.add(pluck(n + 12, .8, 1.2), t + .125, .3, .5)
-        t += .25; k += 1
-    ticks(5, 20.95, .5, .3); m.add(cello(38, 4, 1.4, 1.2), 17.3, .35)
-    # silence section: tick slows, thins, and stops
-    for q in (21.05, 21.75, 22.5, 23.3, 24.05): m.add(tick(1), q, .5)
-    m.add(cello(74, 3.2, 1.2, .5, 1.4) * .5, 21.3, .16, -.4); m.add(pluck(62, 1.6), 21.4, .3); m.add(pluck(57, 1.6), 22.9, .24)
-    # wave: low cello motor
-    a = F(S['wave'][0]); st = .214; k = 0; t = a - .2
-    while t < 35.9: n = [38, 38, 39, 38, 41, 38, 39, 36][k % 8] - (0 if k // 16 % 2 == 0 else 2); m.add(cello(n, .3, .02, .12, 1.3), t, 1.1 if k % 4 == 0 else .72, -.15); t += st; k += 1
-    dr(a - .3, 36.3, .95, (26, 27)); m.add(cello(50, 3.8, 1.6, .6), 28.2, .42, .35); m.add(cello(51, 3.9, 1.6, .6), 32.0, .45, .35)
-    # stuck: the motor gums up and sinks
-    t = 36.0; st = .3; k = 0
-    while t < 39.6: m.add(cello([38, 37, 36, 34, 33, 31, 29, 28][min(k, 7)], st * 1.25, .06, st * .5), t, .85 - .07 * k); t += st; st *= 1.24; k += 1
-    dr(36, 40.3, .7, (26, 33), .4, 1.2)
-    # the cost: one soft piano, nothing else
-    for q, n, v in ((40.75, 62, .5), (41.75, 65, .42), (42.75, 69, .4), (43.25, 57, .34), (44.0, 64, .38), (44.0, 45, .3)): m.add(piano(n, 4.2, v), q, .62)
-    # court
-    a, g = F(S['blame'][0]), F(C['gavel']); ticks(a + 1.2, g, .5, .4); k = 0; t = a + 1.25
-    while t < g - .1: m.add(pluck([38, 45, 50, 53, 45, 50, 52, 45, 41, 48, 53, 57, 48, 53, 55, 48][k % 16], 1.0), t, .72 if k % 4 == 0 else .46, .2 - .4 * (k % 3) / 2); t += .25; k += 1
-    m.add(cello(38, 3.4, .9, .15), a + 2.8, .62); m.add(pluck(38, 2.4), g + .12, 1); m.add(pluck(50, 2.4), g + .12, .7); m.add(cello(50, 1.1, .1, .8), g + .12, .5)
-    # summer, then back under
-    for q, n in ((52, 50), (52.5, 57), (53, 62), (53.5, 66), (54, 57), (54.5, 64), (55, 62), (55.5, 55), (56, 59), (56.5, 62), (57, 50), (57.75, 57)): m.add(pluck(n, 2.0, .9), q, .7, .2)
-    m.add(cello(50, 3.4, 1.0, 1.0), 52.1, .42); m.add(cello(54, 2.9, 1.0, 1.0), 53.3, .3, .3); m.add(cello(55, 2.4, .9, .9), 55.2, .3); m.add(cello(38, 3.4, 1.4, .8), 56, .5)
-    dr(57.4, 60, .9, at=1.9); ticks(58.5, 60, .5, .4)
-    out = reverb(m.b, 1.5, .28); w = np.ones(len(out)); ram = int(.03 * SR) # hard stops: nothing rings through the two silences
-    for x, y in ((fz + .03, uf - .02), (hush, F(C['rivet1']))): i, j = int(x * SR), int(y * SR); w[i:j] = 0; w[i - ram:i] = np.linspace(1, 0, ram)
-    out *= w[:, None]; out[:SR * 6] += 0; return out[:N]
+    """Dark, laid-back 120 bpm half-time beat in D minor. Every scene cut lands on a beat (15 frames)."""
+    m = Bus(); drums = Bus(); low = Bus(); kicks = []; B = .5; f = lambda k: F(C[k]); sc = lambda k: F(S[k][0])
+    CH = [([38, 26], [57, 60, 65, 69, 76]), ([34, 34], [57, 62, 65, 69, 72]), ([31, 31], [58, 62, 65, 70, 74]), ([33, 33], [55, 61, 64, 67, 73])] # Dm9 Bbmaj7 Gm9 A7
+    RIFF = [(0, 74), (.75, 77), (1.5, 76), (2.25, 72), (3, 74), (3.5, 69)]; RIFF2 = [(0, 74), (.75, 77), (1.5, 81), (2.25, 79), (2.75, 77), (3.5, 76)]
+    def K(t, g=1): drums.add(kick(), t, g); kicks.append(t)
+    def groove(a, b, start=0, lv=1, drum=1, bass=1, riff=1, hats=1, chop=0, swing=.028):
+        bar = start; t0 = a
+        while t0 < b - .01:
+            (r1, r2), ch = CH[bar % 4]; L = lambda x: t0 + x * B < b - .02
+            for i, n in enumerate(ch):
+                for q, v in ((0, .85), (2.5, .5)):
+                    if L(q): m.add(keys(n, 1.5 if q else 1.9, v), t0 + q * B + i * .012, .62 * lv, -.45 + .22 * i)
+            if riff:
+                for q, n in (RIFF2 if bar % 4 == 3 else RIFF):
+                    if L(q): m.add(pluck(n - (1 if bar % 4 == 3 and n == 72 else 0), 1.1, 1.15), t0 + q * B + (swing if (q * 4) % 2 else 0), .78 * lv * riff, .25); m.add(bell(n, 1.1), t0 + q * B + .75 * B, .16 * lv * riff, -.5) # dotted echo
+            if bass:
+                for q, n, d, gl in ((0, r2 if r2 < 32 else r2, 1.35, None), (1.5, r2, .42, None), (2.75, r2, .55, r2 + (3 if bar % 2 else 0))):
+                    if L(q): low.add(bass808(n + (12 if n < 28 else 0), min(d * B * 2, b - t0 - q * B), gl), t0 + q * B, .8 * bass * lv)
+            if drum:
+                for q in ((0, 1.5, 2.75) if bar % 2 == 0 else (0, .75, 2.5, 2.75)):
+                    if L(q): K(t0 + q * B, .95 * drum)
+                for q in (2,):
+                    if L(q): drums.add(snare(), t0 + q * B, 1.0 * drum)
+                if L(3.75) and bar % 2: drums.add(rim(), t0 + 3.75 * B + swing, .7 * drum, .3)
+            if hats:
+                for j in range(8):
+                    q = j * .5; roll = bar % 2 == 1 and j == 7
+                    if L(q):
+                        for u in range(4 if roll else 1): drums.add(hat(), t0 + q * B + u * B / 8 + (swing if j % 2 else 0), (.75 if j % 2 == 0 else .48) * hats * (.6 + .13 * u if roll else 1), .35)
+                if L(3.5) and bar % 4 == 2: drums.add(hat(1), t0 + 3.5 * B, .55 * hats, .35)
+            t0 += 4 * B; bar += 1
+    def riser(a, b, g=.5): d = b - a; t = tt(d); x = filt(noise(d), 500, 9000) * (t / d) ** 2.6 + np.sin(2 * np.pi * np.cumsum(180 + 700 * (t / d) ** 2) / SR) * (t / d) ** 3 * .35; m.add(x * env(len(x), .02, .01), a, g)
+    def boom(t, g=1): low.add(bass808(26 + 12, 1.7, 33, 3.4), t, g); drums.add(kick(), t, 1.1 * g); m.add(filt(noise(1.3), 60, 1400) * np.exp(-tt(1.3) * 4), t, .5 * g)
+    def drone(a, b, g=.5, n=26): t = tt(b - a); x = sum(q * np.sin(2 * np.pi * hz(n) * k * t + k + .7 * np.sin(2 * np.pi * .23 * t)) for k, q in ((1, 1), (2, .7), (3, .45), (4, .25), (6, .12))); m.add(x * env(len(x), .12, .12) * .2, a, g)
+    # HOOK: hits on the stressed words, a pulse underneath, everything pulled into the drop at 5.0
+    boom(0, 1); boom(f('hit2'), .8); drone(0, 5, .75); boom(f('reveal') + .03, 1)
+    for i in range(20): q = i * .25; (q < 4.65) and drums.add(hat(), q, .35 + .3 * q / 5, .3)
+    for q in (.5, 1.5, 2.0, 3.0, 3.5, 4.0, 4.25): K(q, .6)
+    for q, n in ((.25, 62), (.75, 65), (1.25, 64), (1.75, 57), (2.5, 74), (2.875, 77), (3.25, 76), (3.625, 72), (4.0, 74), (4.25, 69)): m.add(pluck(n, 1.2, 1.1), q, .75, .2)
+    riser(3.0, 4.85, .55)
+    # THE DROP: 5.0 the groove everybody nods to. Thinner under the girl, bass back for the boss
+    boom(5, .7); groove(5, 9.98, 0); groove(10, 12.98, 2, drum=.8, bass=.8); groove(13, 18.9, 0); groove(19, 20.9, 3, drum=0, hats=.6, riff=.6); riser(20.2, 20.95, .2)
+    # LUNCHTIME: beat drops out, keys through an old speaker, then nothing at all
+    m.add(crackle(f('hush') - 21), 21, .5)
+    for q, ns in ((21, CH[0][1]), (22.5, CH[1][1]), (23.75, CH[3][1][:3])): [m.add(filt(keys(n, 2.0, .55), 350, 2200), q + i * .03, .75, -.3 + .15 * i) for i, n in enumerate(ns)]
+    for q in (21, 22, 23): drums.add(rim(), q, .5, .3)
+    # WAVE: heaviest section
+    boom(sc('wave'), 1); groove(sc('wave'), 35.98, 0, 1.0, drum=1.12, bass=1.15); t = sc('wave')
+    while t < 35.9: m.add(cello([38, 38, 39, 38, 41, 38, 39, 36][int(round((t - sc('wave')) / .25)) % 8], .28, .02, .1, 1.3), t, .5, -.2); t += .25
+    boom(32, .7)
+    # STUCK: the same beat, running down like a record with a thumb on it
+    q, st, k = 36.0, .5, 0
+    while q < 40.1: low.add(bass808([38, 37, 35, 33, 31, 29, 28, 27][min(k, 7)], min(1.5, st * 1.3), None, 2.2), q, .85 - .06 * k); drums.add(kick(), q, .7 - .06 * k); m.add(filt(keys([69, 68, 65, 62, 59, 56, 53, 50][min(k, 7)], 1.8, .7), 0, 2600 - 250 * k), q, .8); m.add(filt(keys([65, 64, 61, 58, 55, 52, 49, 46][min(k, 7)], 1.8, .7), 0, 2600 - 250 * k), q, .7); q += st; st *= 1.2; k += 1
+    # THE COST: no beat. Keys and crackle only
+    m.add(crackle(4.7), 40.6, .45)
+    for q, ns, v in ((40.55, [50, 57, 65, 69], .6), (42.05, [46, 57, 62, 65], .5), (43.55, [43, 55, 58, 65, 70], .5), (44.6, [45, 55, 61, 64], .4)): [m.add(piano(n, 4.0, v * .8), q + i * .05, .42, -.3 + .2 * i) for i, n in enumerate(ns)]
+    # COURT: groove sneaks back on bass and rim, full on the verdict
+    groove(sc('blame') + .5, f('gavel') - .05, 0, .95, drum=.75, riff=.8); boom(f('gavel') + .1, .8); [m.add(keys(n, 2.2, .8), f('gavel') + .1 + i * .02, .7) for i, n in enumerate((50, 57, 62, 66, 69))]
+    # SUMMER: same groove in the sun (D major colour), then the filter closes and it pulls back into the hook
+    CH[0], CH[1], CH[2], CH[3] = ([38, 26], [57, 61, 66, 69, 76]), ([31, 31], [59, 62, 66, 69, 74]), ([38, 26], [57, 62, 66, 69, 73]), ([33, 33], [55, 61, 64, 67, 73]); RIFF[:] = [(0, 78), (.75, 81), (1.5, 76), (2.25, 74), (3, 73), (3.5, 69)]; RIFF2[:] = [(0, 74), (.75, 73), (1.5, 69), (2.5, 67)]
+    groove(52, 57.9, 0, .95, drum=.8, bass=.85); drone(56.5, 60, .75); riser(57.6, 59.97, .5)
+    for i in range(8): drums.add(hat(), 58 + i * .25, .3 + .05 * i, .3); (i % 2 == 0) and K(58 + i * .25, .5)
+    # glue: everything tonal ducks a touch on each kick, that's the bounce
+    pump = np.ones(len(m.b)); w = int(.22 * SR)
+    for q in kicks: i = int(q * SR); pump[i:i + w] = np.minimum(pump[i:i + w], np.linspace(.45, 1, w))
+    out = reverb(m.b, 1.3, .24) * pump[:, None] * 1.0 + reverb(drums.b, .5, .1, 7000) + low.b * .9
+    w = np.ones(len(out)); ram = int(.04 * SR)
+    for x, y in ((f('hush'), f('rivet1') + 1.3),): i, j = int(x * SR), int(y * SR); w[i:j] = 0; w[i - ram:i] = np.linspace(1, 0, ram)
+    return (out * w[:, None])[:N]
 
 def fx():
-    x = Bus(); big = Bus(); f = lambda k: F(C[k]); fz, uf = f('freeze'), f('reveal')
-    # 1 hook
-    x.add(goop(fz + .02, lambda u: .75 + .25 * u, 4), 0, 1.25); [x.add(swish(.5, 200, 1200), q, .28, p) for q, p in ((.5, -.6), (1.3, .6), (2.1, -.3))]; [x.add(rustle(.4), q, .3, p) for q, p in ((.15, .5), (1.0, -.5), (1.8, .4), (2.4, -.6))]
-    x.add(goop(1.75, lambda u: .5 + .6 * u, 7), uf, 1.25); x.add(swish(.9, 90, 500), uf, .7); x.add(drop(120), f('screenDrip'), .8, .2); x.add(drop(90), f('screenDrip') + .8, .6, .2)
+    x = Bus(); big = Bus(); f = lambda k: F(C[k]); uf = f('reveal')
+    # 1 hook: syrup, wreckage, then rivets weeping and a big wet brush
+    big.add(thud(46, 1.0), 0, 1.0); x.add(goop(f('leaks') + .02, lambda u: .8 + .2 * u, 8), 0, 1.35); x.add(swish(.5, 90, 900), 0, .8); big.add(groan(1.5, 62), .5, .5); [x.add(rustle(.4), q, .35, p) for q, p in ((.3, .5), (1.0, -.5), (1.7, .4))]; big.add(thud(50, .8), f('hit2'), .8); x.add(swish(.8, 120, 1600), uf - .1, 1.1); x.add(goop(.9, lambda u: 1 - .5 * u, 14), uf, 1.0)
+    big.add(rivet(.5), f('leaks'), .55, .2); big.add(groan(1.0, 70), f('leaks') + .02, .8); [x.add(drop(q), f('leaks') + a, .8, p) for q, a, p in ((210, .12, -.3), (170, .36, .3), (240, .55, 0), (150, .75, -.5))]
+    x.add(swish(.85, 250, 2600), f('paint'), 1.7); x.add(goop(.7, dens=14), f('paint'), .5); x.add(tap(.5), f('paint') + .05, 1.4); x.add(swish(.45, 300, 5000), 4.98, 1.0); x.add(fold_(.4), 5.0, .9)
     # 2 tank
     x.add(swish(1.3, 150, 900), 5.05, .7); [(x.add(fold_(.34), 5 + (18 + a) / 30 + .05, .75, p), x.add(tap(R.uniform(.7, 1.2)), 5 + (18 + a) / 30 + .32, .8, p)) for a, p in ((0, -.7), (3, .7), (6, -.4), (9, .4), (14, -.8), (18, .8), (22, -.6), (26, .7), (32, .1), (34, 0))]
     [x.add(tap(1.7), 7.1 + i * .27, .22, -.2 + .1 * (i % 5)) for i in range(11)]; x.add(rustle(1.2, 25), 6.9, .35, .3); x.add(rustle(1.0, 25), 8.6, .3, -.3)
@@ -173,9 +209,8 @@ def fx():
     x.add(filt(noise(.9), 900, 2600) * np.sin(np.pi * tt(.9) / .9) ** 2 * .1, f('sniff') + .1, .5, -.2); x.add(drop(110), f('dropRise'), .9, .1)
     q = f('dropRise'); x.add(goop(60 - q + .0, lambda u: .1 + .85 * min(1, u * 1.35) ** 2 * (1 if u < .9 else 1 - (u - .9) * 2.2), 6), q, 1.25); [x.add(fold_(.3), 59.1 + i * .09, .3, -.6 + i * .25) for i in range(6)]
     out = x.b + reverb(big.b, 1.7, .38, 4200); hs, r1 = int(f('hush') * SR), int(f('rivet1') * SR); out[hs:r1] = 0; r = int(.04 * SR); out[hs - r:hs] *= np.linspace(1, 0, r)[:, None]
-    a, b = int((fz + .03) * SR), int((uf - .02) * SR); out[a:b] = 0; out[a - r:a] *= np.linspace(1, 0, r)[:, None]
     return out[:N]
 def save(p, b, peak):
     b = np.tanh(b * peak) ; k = 64; b[:k] = b[:k] * np.linspace(.5, 1, k)[:, None] + b[-1] * np.linspace(.5, 0, k)[:, None]
     os.makedirs('public/audio', exist_ok=True); w = wave.open(p, 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(b, -1, 1) * 32000).astype('<i2').tobytes()); w.close(); print(p, 'peak %.2f rms %.3f' % (abs(b).max(), b.std()))
-save('public/audio/music.wav', score(), .85); save('public/audio/sfx.wav', fx(), .7)
+if __name__ == '__main__': save('public/audio/music.wav', score(), .8); save('public/audio/sfx.wav', fx(), .7)

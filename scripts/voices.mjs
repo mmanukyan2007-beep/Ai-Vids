@@ -9,6 +9,8 @@ fs.mkdirSync(out, {recursive: true});
 const man = path.join(root, 'src/voice-manifest.json'); fs.writeFileSync(man, '{}\n');
 const {LINES, SCENES} = await tsImport('../src/timing.ts', import.meta.url);
 const result = {}, missing = [];
+// exact word times exist for the generated voices only; a replaced file (different size) falls back to following its loudness
+const wp = path.join(dir, 'words.json'), WORDS = fs.existsSync(wp) ? JSON.parse(fs.readFileSync(wp, 'utf8')) : {};
 for (const L of LINES) {
   const src = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'].map((e) => path.join(dir, `${L.id}.${e}`)).find((p) => fs.existsSync(p));
   if (!src) { missing.push(L.id); continue; }
@@ -20,7 +22,7 @@ for (const L of LINES) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-af', `${clean},volume=${gain}dB,alimiter=limit=0.89:level=false,afade=t=in:d=0.006`, '-ac', '1', '-ar', String(SR), wav]);
   const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-f', 's16le', '-'], {maxBuffer: 1 << 28}), s = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length >> 1), hop = SR / FPS;
   const env = Array.from({length: Math.ceil(s.length / hop)}, (_, i) => { let e = 0; const b = Math.min(s.length, (i + 1) * hop); for (let j = i * hop; j < b; j++) e += s[j] * s[j]; return Math.sqrt(e / hop) / 32768; });
-  const top = Math.max(...env, 1e-6); result[L.id] = {frames: env.length, env: env.map((e) => Number((e / top).toFixed(3)))};
+  const top = Math.max(...env, 1e-6); result[L.id] = {frames: env.length, env: env.map((e) => Number((e / top).toFixed(3))), ...(WORDS[L.id]?.bytes === fs.statSync(src).size ? {words: WORDS[L.id].words} : {})};
 }
 fs.writeFileSync(man, JSON.stringify(result) + '\n');
 LINES.forEach((L, i) => { const r = result[L.id]; if (!r) return; const sc = Object.values(SCENES).find(([a, b]) => L.from >= a && L.from < b)[1], lim = Math.min(LINES[i + 1]?.from ?? 1800, sc), over = L.from + r.frames - lim; console.log(`${L.id}: ${(r.frames / FPS).toFixed(2)}s${over > 0 ? `  << ${over} frames past its slot: move SCENES/at in src/timing.ts or do a tighter read` : ''}`); });

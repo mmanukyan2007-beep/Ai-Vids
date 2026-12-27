@@ -1,15 +1,17 @@
 /** Scene 1: the hook. Also rendered with negative time by the loop at the end of Scene 11. */
 import React from 'react';
 import {Canvas, Stage} from '../lib/stage';
-import {CUE} from '../timing';
+import {CUE, SCENES} from '../timing';
 import {H, W} from '../lib/palette';
 import {Pt, clamp, ease, hash, lerp, noise, on, seg} from '../lib/math';
-import {G, put} from '../lib/paper';
+import {G, cut, line, put, rect} from '../lib/paper';
 import {GooOpts, blob, drip, goo, gooShadow, lobes, pour, submerge} from '../lib/goo';
-import {birds, cloud, junk, skyline, tenement} from '../components/Scenery';
+import {Girl} from '../components/Characters';
+import {brush, paintSwath} from './S04CoverUp';
+import {birds, cloud, junk, plateEdge, rivet, skyline, tenement, wall} from '../components/Scenery';
 
-/** time stops dead between the two lines */
-const warp = (f: number) => (f < CUE.freeze ? f : f < CUE.unfreeze ? CUE.freeze : CUE.freeze + (f - CUE.unfreeze) * 0.8);
+/** decaying kick on the stressed words */
+const kick = (f: number) => [[2, 0.7], [CUE.hit1, 0.8], [CUE.hit2, 1.1], [CUE.reveal + 2, 1]].reduce((a, [c, k]) => a + (f >= c ? k * Math.exp(-(f - c) / 4.5) : 0), 0);
 /** the breaking crest, seen from the rooftops. open 0 = syrup fills the frame (loop), 1 = the wave */
 const waveMask = (m: G, t: number, grow: number, open: number) => {
   const k = 1 + grow * 0.2, P = (x: number, y: number): Pt => [540 + (x - 540) * k, 1150 + (y - 1150) * k];
@@ -26,15 +28,15 @@ const waveMask = (m: G, t: number, grow: number, open: number) => {
   if (open < 1) { const e = ease.inOut(clamp(open)); m.save(); m.beginPath(); m.rect(-100, -100, 1300, 2200); const cx = 900, cy = 1000, r = e * 1750; if (r > 1) { m.moveTo(cx + r, cy); for (let i = 48; i >= 0; i--) { const a = (i / 48) * Math.PI * 2; const q = r * (1 + noise(i * 0.7 + t, 4) * 0.1 * (i % 48 ? 1 : 1)); m.lineTo(cx + Math.cos(a) * q * 0.8, cy + Math.sin(a) * q); } } m.fill('evenodd'); m.restore(); }
 };
 export const drawHook = (s: Stage, f: number, open = 1, glow = 0) => {
-  const {g} = s, fw = warp(f), T = on(fw, 2), t = fw / 30, dz = fw * 0.0125 + (f > 0 ? Math.pow(fw / 150, 2) * 0.4 : 0), lit = seg(f, CUE.reveal - 2, CUE.reveal + 24);
-  s.fill(s.vgrad([[0, '#0F1312'], [0.3, '#3A4442'], [0.52, '#667069'], [0.68, '#2A2F2C'], [1, '#0B0B0A']]));
-  s.cam = {x: noise(t * 0.8, 2) * 14, y: -dz * 36 + noise(t * 0.9, 3) * 9, z: dz * 0.95, r: noise(t * 0.55, 1) * 0.012 + 0.012};
-  s.glow(870, 760, 640, '#A9B2A4', 0.34);
+  const {g} = s, T = on(f, 2), t = f / 24, K = kick(f), dz = f * 0.0125 + (f > 0 ? Math.pow(f / 100, 2) * 0.35 : 0), lit = seg(f, CUE.reveal - 2, CUE.reveal + 24);
+  s.fill(s.vgrad([[0, '#1B2220'], [0.26, '#56645F'], [0.5, '#A3AC9E'], [0.66, '#3A413C'], [1, '#0B0B0A']]));
+  s.cam = {x: noise(t * 0.8, 2) * 14 + (hash(f + 5) - 0.5) * 34 * K, y: -dz * 36 + noise(t * 0.9, 3) * 9 + (hash(f + 9) - 0.5) * 34 * K, z: dz * 0.95, r: noise(t * 0.55, 1) * 0.012 + 0.012 + (hash(f + 2) - 0.5) * 0.012 * K};
+  s.glow(870, 760, 640, '#D5DCC6', 0.5); s.glow(200, 260, 620, '#A9B2A4', 0.3);
   s.layer(30, {tint: ['#2C3432', 0.72]}, (q) => { cloud(q, 1, 800, 420, 2.0, '#8FA3A6', T); cloud(q, 2, 260, 260, 2.4, '#8FA3A6', T); cloud(q, 3, 1000, 640, 1.4, '#8FA3A6', T); });
   s.layer(14, {tint: ['#2F3734', 0.62]}, (q) => { put(q, skyline('hk', 5, 1500, '#5B6664', 150), -200, 1180, {d: 10}); birds(q, 730, 900, T, 5, 0.8); });
-  const grow = clamp(dz / 1.6, -0.1, 1.2), mk = (m: G) => waveMask(m, t, grow, open);
+  const grow = clamp(dz / 1.6, -0.1, 1.2) + K * 0.05, mk = (m: G) => waveMask(m, t, grow, open);
   gooShadow(g, mk, 34, 40, 44, 0.6);
-  const rx = lerp(-500, 1900, ease.sine(lit)), o: GooOpts = {t: t * 0.7, scale: 1.05, ang: 0.5, flow: [0.1, -0.28], fold: 120, light: [-0.8, -0.42], reveal: lit >= 1 ? 1 : glow, revX: f >= CUE.reveal - 2 ? rx : -9000, glint: t * 2 + lit * 2, soft: 9, dome: 60, off: [540, 1150], zoom: 1 + grow * 0.2, bright: 1.1};
+  const rx = lerp(-500, 1900, ease.sine(lit)), o: GooOpts = {t: t * 0.7, scale: 1.05, ang: 0.5, flow: [0.1, -0.28], fold: 120, light: [-0.8, -0.42], reveal: lit >= 1 ? 1 : Math.max(glow, 0), revX: f >= CUE.reveal - 2 ? rx : -9000, glint: t * 2 + lit * 2, soft: 9, dome: 60, off: [540, 1150], zoom: 1 + grow * 0.2, bright: 1.1};
   const c = goo(mk, o); pour(g, c);
   // paper wreckage carried in the face of it
   const J: [Parameters<typeof junk>[0], number, number, number, number][] = [['roof', 250, 700, 0.8, -0.5], ['barrel', 470, 520, 0.62, 0.7], ['plank', 120, 980, 1, 1.0], ['wheel', 610, 420, 0.62, 0.2], ['crate', 330, 1010, 0.62, 0.3], ['plank', 800, 430, 0.75, -0.35], ['beam', 160, 430, 0.8, -0.3], ['barrel', 40, 640, 0.6, 1.9]];
@@ -60,11 +62,33 @@ export const drawHook = (s: Stage, f: number, open = 1, glow = 0) => {
   if (open >= 1 || open > 0.6) { // flying shingles, frozen on the pause
     s.layer(0.75, {blur: 3, a: clamp(open * 3 - 2)}, (q) => { for (let i = 0; i < 9; i++) { const u = ((T / 70 + hash(i)) % 1 + 1) % 1; put(q, junk(i % 3 ? 'plank' : 'shutter'), lerp(1150, -150, u), 500 + hash(i * 3) * 900 - Math.sin(u * 3) * 260, {r: T / 13 + i, sx: 0.28, sy: 0.28, d: 0}); } });
   }
-  s.vignette(0.72);
-  // a drip slides down the inside of the lens
-  if (f > CUE.screenDrip) { const u = clamp((f - CUE.screenDrip) / (152 - CUE.screenDrip)), L = Math.pow(u, 1.5) * 2100, mk2 = (m: G) => { m.beginPath(); m.ellipse(600, -30, 210 * (0.4 + u * 0.6), 60 + 60 * u, 0, 0, 7); m.fill(); drip(m, 600, 0, L, 78 + 24 * u, 74, 0.86); };
-    gooShadow(g, mk2, 22, 26, 26, 0.55); pour(g, goo(mk2, {t: f / 30, scale: 0.8, fold: 34, flow: [0, 0.5], ang: 1.4, amber: 1, light: [-0.7, -0.5], glint: f / 9, soft: 8, dome: 40, bright: 1.2})); }
+  // the only warm-blooded thing in frame: she is high up, safe, and sees all of it
+  s.layer(99, {fixed: true}, (q) => { const z = 1 + 0.05 * dz + K * 0.012; q.translate(200 + s.cam.x * 0.5, 1660 + sink * 1.1 + s.cam.y * 0.3); q.scale(z, z); balcony(q, T, f); });
+  s.vignette(0.6);
 };
-const draw = (s: Stage) => drawHook(s, s.f);
+/** fire-escape landing with the girl on it. Origin = the deck under her feet */
+const balcony = (q: G, T: number, f: number) => {
+  put(q, cut('hk.side', () => ({p: rect(-420, -900, 260, 1500), color: '#4A3228', pattern: 'ledger', pa: 0.4, torn: 6, detail: (k) => { for (let i = 0; i < 900; i++) { k.fillStyle = hash(i) < 0.5 ? 'rgba(12,8,5,.3)' : 'rgba(255,225,180,.09)'; k.fillRect(-420 + Math.floor(hash(i * 3) * 13) * 20, -900 + Math.floor(hash(i * 7) * 125) * 12, 18, 10); } }})), 0, 0, {d: 20});
+  line(q, [[-170, -112], [262, -112]], 6, '#191715'); for (let i = 0; i <= 12; i++) line(q, [[-170 + i * 36, -112], [-170 + i * 36, 0]], 4, '#191715'); // back rail
+  const look = clamp((f + 6) / 14);
+  Girl(q, 46, 4, {t: T, s: 1.5, turn: 0.95, look: [0.75, lerp(-0.5, -1, look)], wide: 0.9, brow: 0.9, browTilt: -0.7, mouth: f > CUE.hit2 ? 'round' : 'small', head: -0.16 * look, lean: -0.05, wind: 2.4, armF: [-0.5, -1.1], armB: [-0.35, -0.8]});
+  put(q, cut('hk.deck', () => ({p: rect(-190, 0, 470, 26), color: '#2A2724', torn: 3, edge: '#9C927A', detail: (k) => { for (let i = 0; i < 24; i++) line(k, [[-186 + i * 20, 4], [-186 + i * 20, 22]], 5, 'rgba(0,0,0,.55)'); }})), 0, 0, {d: 14});
+  line(q, [[-170, -74], [262, -74]], 7, '#24211E'); line(q, [[-170, -77], [262, -77]], 1.6, 'rgba(242,230,207,.4)'); for (const x of [-170, 46, 262]) line(q, [[x, -78], [x, 4]], 8, '#24211E'); // front rail, waist high
+  for (const x of [-150, 240]) line(q, [[x, 26], [x - 40, 420]], 9, '#1B1917'); for (let i = 0; i < 9; i++) line(q, [[196 - i * 4, 60 + i * 42], [236 - i * 4, 60 + i * 42]], 5, '#1B1917'); line(q, [[200, 26], [160, 440]], 6, '#1B1917');
+};
+/** the warnings: seams weeping syrup. Then somebody paints over them. */
+const LEAK: [number, number, number, number][] = [[250, 420, 1.0, 20], [540, 420, 1.5, 27], [835, 420, 0.8, 18], [395, 1130, 0.9, 20], [700, 1130, 1.2, 24], [120, 1130, 0.7, 16], [960, 1130, 0.9, 18]];
+const leakWall = (s: Stage) => {
+  const {g, t, f} = s, n = f - CUE.leaks, e = ease.out(clamp(n / 34)), jolt = Math.exp(-n / 5);
+  s.cam = {x: 18 - n * 0.5 + (hash(f) - 0.5) * 20 * jolt, y: -30 + n * 0.8 + (hash(f + 3) - 0.5) * 20 * jolt, z: 0.02 + 0.2 * ease.sine(clamp(n / 50)), r: -0.03 + n * 0.0005};
+  s.layer(1, {}, (q) => { put(q, wall(false), 540, 960); for (const y of [420, 1130, 1840, -290]) put(q, plateEdge(false), 540, y, {d: 12}); for (const x of [30, 1050]) put(q, plateEdge(false), x, 780, {r: Math.PI / 2, sx: 0.55, sy: 0.7, d: 8});
+    for (const y of [420, 1130, 1840]) for (let i = 0; i < 12; i++) { const sh = hash(i * 3 + y) > 0.6 ? 1 : 0.15; rivet(q, -100 + i * 116 + (hash(t * 3 + i) - 0.5) * 5 * sh, y + (hash(t * 5 + i) - 0.5) * 5 * sh, 27, '#8B918D', i); }
+    for (const [x, y, L, w] of LEAK) { const k = q.createLinearGradient(0, y, 0, y + 520 * L); k.addColorStop(0, 'rgba(58,26,8,.5)'); k.addColorStop(1, 'rgba(58,26,8,0)'); q.fillStyle = k; q.fillRect(x - w * 1.8, y, w * 3.6, 520 * L); } });
+  const mk = (m: G) => { s.view(m, 1); LEAK.forEach(([x, y, L, w], i) => { blob(m, x, y + 30, w * 1.7 * e, w * 1.1 * e); drip(m, x, y + 34, (150 + 270 * e + n * 4.2) * L, w * 1.25, w * 1.2, 0.72); blob(m, x + w * 1.8, y + 34, w * 0.8 * e, w * 0.6 * e); void i; }); };
+  gooShadow(g, mk, 14, 18, 14, 0.6); pour(g, goo(mk, {t: f / 24, scale: 1.1, fold: 30, ang: 1.4, flow: [0, 0.6], amber: 1, light: [-0.65, -0.55], glint: f / 5, soft: 7, dome: 24, bright: 1.5}));
+  s.lamp(420, 620, 1450, '#FFF3DC', '#6B5038', 0.16); s.vignette(0.5);
+  const u = seg(f, CUE.paint, SCENES.hook[1] + 3); if (u > 0) { const x = lerp(-300, 1560, u * (0.75 + 0.25 * u)); paintSwath(g, x - 60); put(g, brush(), x, 960 + Math.sin(u * 9) * 120, {r: Math.PI / 2 + 0.2 - u * 0.4, sx: 4.6, sy: 2.4, d: 40, sa: 0.6}); }
+};
+const draw = (s: Stage) => (s.f < CUE.leaks ? drawHook(s, s.f) : leakWall(s));
 export const S01Hook: React.FC = () => <Canvas draw={draw} grain={0.35} />;
 void H; void W; void blob;

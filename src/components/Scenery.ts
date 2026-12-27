@@ -146,6 +146,9 @@ export const lantern = (g: G, x: number, y: number, s: number, lit: number, t: n
   g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = '#2C2824'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, -72, 11, Math.PI, TAU); g.stroke();
   put(g, cut('lantern', () => ({p: [[-23, 0], [-27, -62], [27, -62], [23, 0]], color: '#D9CDB2', res: 1.4, torn: 2.4, detail: (q) => { for (const k of [-9, 9]) fold(q, k, -62, k * 0.8, 0, 0.3); }})), 0, 0, {d: 6});
   if (lit > 0) { const k = g.createRadialGradient(0, -24, 2, 0, -28, 38); k.addColorStop(0, `rgba(255,246,205,${fl})`); k.addColorStop(0.45, `rgba(250,196,100,${0.88 * fl})`); k.addColorStop(1, `rgba(216,136,50,${0.6 * fl})`); g.fillStyle = k; g.beginPath(); g.moveTo(-20, -4); g.lineTo(-24, -58); g.lineTo(24, -58); g.lineTo(20, -4); g.fill(); }
+  g.fillStyle = lit > 0 ? 'rgba(255,250,226,.95)' : '#B9AD92'; g.fillRect(-5, -26, 10, 24); // candle
+  if (lit > 0) { const h = 13 + noise(t / 3, id + 40) * 3; g.fillStyle = `rgba(255,255,240,${lit})`; g.beginPath(); g.moveTo(-4, -28); g.quadraticCurveTo(-6, -34, noise(t / 4, id) * 3, -28 - h); g.quadraticCurveTo(6, -34, 4, -28); g.fill(); } else line(g, [[0, -26], [1, -31]], 1.6, '#38332D');
+  for (const [a, b] of [[-24, -21], [0, 0], [24, 21]]) line(g, [[a, -60], [b, 0]], a ? 3 : 2, '#38332D'); line(g, [[-23, -32], [23, -32]], 1.8, '#38332D'); g.fillStyle = '#38332D'; g.fillRect(-9, -80, 18, 8);
   put(g, cut('lantcap', () => ({p: [[-31, 0], [-16, -14], [16, -14], [31, 0]], color: '#38332D', res: 1.4, torn: 1.8, edge: '#A89C82'})), 0, -58, {d: 3}); put(g, cut('lantbase', () => ({p: rect(-27, -3, 54, 9), color: '#38332D', res: 1.4, torn: 1.6, edge: '#A89C82'})), 0, 0, {d: 3}); g.restore();
 };
 /** elevated-railway car */

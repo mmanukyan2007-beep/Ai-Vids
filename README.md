@@ -1,6 +1,6 @@
 # The Wave That Wasn't Water
 
-A 60-second vertical film about the Great Molasses Flood (Boston, January 15, 1919). Remotion + React + TypeScript, 1080x1920, 30 fps, 1800 frames. Every picture is drawn in code and every sound is synthesised.
+A 60-second vertical film about the Great Molasses Flood (Boston, January 15, 1919). Remotion + React + TypeScript, 1080x1920, 30 fps, 1800 frames. Every picture is drawn in code and every sound is synthesised, voices included.
 
 **Finished film:** `out/molasses-flood.mp4`
 
@@ -9,7 +9,7 @@ A 60-second vertical film about the Great Molasses Flood (Boston, January 15, 19
 | `npm install` | dependencies |
 | `npm run studio` | scrub the film |
 | `npm run stills` | 3 stills from every scene into `out/stills` |
-| `npm run voices` | clean, level and measure recordings in `public/voice/` (see `VOICE_LINES.md`) |
+| `npm run voices` | clean, level and measure the files in `public/voice/` (see `VOICE_LINES.md`, `AUDIO_NEEDED.md`) |
 | `npm run audio` | rebuild music and sound effects from the cues in `src/timing.ts` (needs Python + numpy) |
 | `npm run render` | write the MP4 |
 
