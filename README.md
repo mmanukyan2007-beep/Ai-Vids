@@ -12,6 +12,7 @@ A 60-second vertical film about the Great Molasses Flood (Boston, January 15, 19
 | `npm run voices` | clean, level and measure the files in `public/voice/` (see `VOICE_LINES.md`, `AUDIO_NEEDED.md`) |
 | `npm run audio` | rebuild music and sound effects from the cues in `src/timing.ts` (needs Python + numpy) |
 | `npm run render` | write the MP4 |
+| `node scripts/avatar.mjs` | redraw the profile pictures into `out/avatar/` |
 
 - `src/timing.ts`: every scene time, line, caption and cue
 - `src/lib/paper.ts`: cut-paper engine (torn edge, grain, map and ledger patterns, shadows)
