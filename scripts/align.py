@@ -1,5 +1,5 @@
 """Word times for the generated voices, from an offline recogniser. Writes public/voice/words.json (frames from the start of each file).
-usage: python scripts/align.py <parakeet-tdt model dir>   (needs sherpa-onnx, soundfile; run after tts.py)"""
+usage: python scripts/align.py <parakeet-tdt model dir>   (needs sherpa-onnx, soundfile; run after pick.py)"""
 import sys, json, re, os, glob, subprocess, numpy as np, soundfile as sf, sherpa_onnx
 m = sys.argv[1]; T = json.load(open('.cache/timing.json'))
 r = sherpa_onnx.OfflineRecognizer.from_transducer(f'{m}/encoder.int8.onnx', f'{m}/decoder.int8.onnx', f'{m}/joiner.int8.onnx', f'{m}/tokens.txt', num_threads=4, model_type='nemo_transducer')

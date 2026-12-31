@@ -14,6 +14,7 @@ A 60-second vertical film about the Great Molasses Flood (Boston, January 15, 19
 | `npm run render` | write the MP4 |
 | `node scripts/avatar.mjs` | redraw the profile pictures into `out/avatar/` |
 
+- `voices/`: the channel's saved voices, reusable in other videos
 - `src/timing.ts`: every scene time, line, caption and cue
 - `src/lib/paper.ts`: cut-paper engine (torn edge, grain, map and ledger patterns, shadows)
 - `src/lib/goo.ts`: the molasses (shapes drawn in canvas, surface shaded in WebGL)

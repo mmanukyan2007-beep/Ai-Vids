@@ -1,6 +1,6 @@
 # Voice lines
 
-All 17 lines are currently **generated voices** (`scripts/tts.py`, Kokoro, stock synthetic voices). To use real performers instead, record any line and drop it in `public/voice/` as an **.mp3 with the name below**: it replaces the generated .wav.
+All 17 lines are currently **generated voices** (original designed voices, saved in `voices/`). To use real performers instead, record any line and drop it in `public/voice/` as an **.mp3 with the name below**: it replaces the generated .wav.
 
 Then run:
 
